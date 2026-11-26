@@ -14,7 +14,8 @@ from teldef import Teldef
 import telcoord
 
 def gen_telfovreg(regfname, attrot, teldef_list, coordsys='icrs',
-                  color_list=["white", "red", "green", "blue"]) :
+                  color_list=["white", "red", "green", "blue"],
+                  write_detid=True) :
     
     if os.path.isfile(regfname) :
         os.remove(regfname)
@@ -94,7 +95,8 @@ def gen_telfovreg(regfname, attrot, teldef_list, coordsys='icrs',
 
 
         ### detector ID
-        regfile.write('text %lf %lf # text={%d} color=%s\n'%(xcrd_cnt, ycrd_cnt, teldef.detid, colorname))
+        if write_detid :
+            regfile.write('text %lf %lf # text={%d} color=%s\n'%(xcrd_cnt, ycrd_cnt, teldef.detid, colorname))
 
         for ipos in range(npos) :
             ipos1 = ipos
