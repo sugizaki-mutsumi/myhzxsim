@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation as R
 import astropy.io.fits as pyfits
 import astropy.wcs as wcs
 
-import xspec
+#import xspec
 
 #import datetime
 #from astropy.time import Time
@@ -31,12 +31,15 @@ class HZXSimPoint (HZXSim_base) :
         return
 
     
-    def initXraysource(self, objectName="TestObject", ra=0.0, dec=0.0, tstart=mstime_start, tstop=mstime_stop, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0)) :
+    def initXraysource(self, objectName="TestObject", ra=0.0, dec=0.0, tstart=mstime_start, tstop=mstime_stop, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0), xsabund='angr') :
         if self.caldb == None :
             print("Error in HZXSimPount initXraysource. Caldb is not initizalized")
             return
 
-        self.xraysource = XraySource(objectName, ra, dec, tstart, tstop, self.caldb.rmf, self.caldb.arf, xsmodel, xsparam)
+        ### TEST ###
+        print("In HZXSimPoint", objectName, ra, dec, xsmodel, xsparam, xsabund)
+
+        self.xraysource = XraySource(objectName, ra, dec, tstart, tstop, self.caldb.rmf, self.caldb.arf, xsmodel, xsparam, xsabund)
         if self.attrot!=None :
             self.setObjectNameRADEC(objectName, ra, dec)
 
@@ -61,8 +64,8 @@ class HZXSimPoint (HZXSim_base) :
         return
 
 
-    def setXspecModel(self, xsmodel, xsparam) :
-        self.xraysource.setXspecModel(xsmodel, xsparam)
+    def setXspecModel(self, xsmodel, xsparam, xsabund=None) :
+        self.xraysource.setXspecModel(xsmodel, xsparam, xsabund)
         return
     
     def readLcfile(self, xlcdatfname, hdunum=1, timecol="TIME", ratecol="RATE", convfact=1.0, elo=0.1, ehi=10.0) :
@@ -240,7 +243,7 @@ if __name__=="__main__" :
     ### set target position, X-ray spectrum, light curve
     #hzxsim.setObjectNameRADEC(objectName, ra, dec)
     #hzxsim.setXspecModel("phabs*power", (0.3, 2.1, 10.0))
-    hzxsim.initXraysource(objectName, ra, dec, xsmodel="phabs*power", xsparam=(0.3, 2.1, 10.0))
+    hzxsim.initXraysource(objectName, ra, dec, xsmodel="phabs*power", xsparam=(0.3, 2.1, 10.0), xsabund='angr')
 
 
 

@@ -24,8 +24,11 @@ from mstime import MSTime, mstime_start, mstime_stop
 
 
 class XraySpectrum :
-    def __init__(self, objectName, rmf, arf=None, xsmodel=None, xsparam=None, vSourceSpec=None, rmfnorm=1) :
+    def __init__(self, objectName, rmf, arf=None, xsmodel=None, xsparam=None, xsabund='angr', vSourceSpec=None, rmfnorm=1) :
 
+        ### TEST ###
+        print("In XraySpectrum", objectName, xsmodel, xsparam, xsabund)
+        
         self.ne  = rmf.ne
         self.vel = rmf.vel
         self.veh = rmf.veh
@@ -46,6 +49,11 @@ class XraySpectrum :
         else :
             arffname = ""
 
+        #### set Xspec abundance
+        #print('XraySpecrum: xsabund = ', xsabund)
+        #if xsabund in ['angr', 'wilm', ] :
+        #    xspec.Xset.abund = xsabund
+        #print("Xspec abund = ", xspec.Xset.abund)
             
         #### set Xspec Model energy bins according to RMF
         #### This program uses only xspec.Moldel in pyXspec
@@ -67,7 +75,7 @@ class XraySpectrum :
 
         ### setXSpecModel
         if xsmodel!=None and xsparam!=None :
-            self.setXspecModel(xsmodel, xsparam)
+            self.setXspecModel(xsmodel, xsparam, xsabund)
 
 
         elif isinstance(vSourceSpec, np.ndarray) :
@@ -105,8 +113,14 @@ class XraySpectrum :
         return 
 
         
-    def setXspecModel(self, modelstr="phabs*power", params=(0.3, 2.1, 1.0) ) :
+    def setXspecModel(self, modelstr="phabs*power", params=(0.3, 2.1, 1.0), xsabund=None) :
 
+        ### check abund parameter
+        if xsabund is not None :
+            if xsabund in ['angr', 'wilm', ] :
+                xspec.Xset.abund = xsabund
+            print("Xspec abund = ", xspec.Xset.abund)
+        
         #### Set bins according to RMF
         ### Model spectrum
         m1 = xspec.Model(modelstr)
@@ -129,7 +143,12 @@ class XraySpectrum :
         
     def setPhabsPowerlaw(self, nH, phoIndex, norm=1.0) :
         xsmodel = "phabs*power"
-        self.setXspecModel(xsmodel, (nH, phoIndex, norm) )
+        self.setXspecModel(xsmodel, (nH, phoIndex, norm), 'angr')
+        return
+    
+    def setTbabsPowerlaw(self, nH, phoIndex, norm=1.0) :
+        xsmodel = "tbabs*power"
+        self.setXspecModel(xsmodel, (nH, phoIndex, norm), 'wilm')
         return
     
 
@@ -183,12 +202,34 @@ class XraySpectrum :
 
 
     def calcPhotonFlux(self, elo=0.1, ehi=10.0) :
-        pflux = (self.vSourceSpec * ((elo<=self.vel)*(self.veh<=ehi))).sum()
+        ### default
+        #pflux = (self.vSourceSpec * ((elo<=self.vel)*(self.veh<=ehi))).sum()
+
+        ### new
+        vfrac = (elo<=self.vel)*(self.veh<=ehi)*1.0 + (self.vel<elo)*(elo<self.veh)*(self.veh - elo)/self.vewid + (self.vel<ehi)*(ehi<self.veh)*(ehi-self.vel)/self.vewid
+        pflux = (self.vSourceSpec * vfrac).sum()
+        
         return pflux
+
+
+    def calcEnergyFlux(self, elo=0.1, ehi=10.0) :
+        ### default
+        #vene = (self.velh[:-1] + self.velh[1:])/2.0
+        #eflux = (self.vSourceSpec * vene * ((elo<=self.vel)*(self.veh<=ehi))).sum()
+
+        vfrac = (elo<=self.vel)*(self.veh<=ehi)*1.0 + (self.vel<elo)*(elo<self.veh)*(self.veh - elo)/self.vewid + (self.vel<ehi)*(ehi<self.veh)*(ehi-self.vel)/self.vewid
+        eflux = (self.vSourceSpec * self.vene * vfrac).sum()
+        
+        return eflux * 1.60218e-9  ### convert keV to erg
 
         
     def calcObsRate(self, elo=0.1, ehi=10.0, vfact=1.0) :
-        crate = (self.vFoldedSpec * vfact * ((elo<=self.vel)*(self.veh<=ehi))).sum()
+        ### default
+        #crate = (self.vFoldedSpec * vfact * ((elo<=self.vel)*(self.veh<=ehi))).sum()
+
+        vfrac = (elo<=self.vel)*(self.veh<=ehi)*1.0 + (self.vel<elo)*(elo<self.veh)*(self.veh - elo)/self.vewid + (self.vel<ehi)*(ehi<self.veh)*(ehi-self.vel)/self.vewid
+        crate = (self.vFoldedSpec * vfact * vfrac).sum()
+
         return crate
         
 
@@ -430,8 +471,11 @@ class LightCurve :
 
     
 class XraySource :
-    def __init__(self, objectName, ra, dec, tstart, tstop, rmf, arf, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0)) :
+    def __init__(self, objectName, ra, dec, tstart, tstop, rmf, arf, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0), xsabund='angr') :
 
+        ### TEST ###
+        print("In XraySource: ", objectName, ra, dec, xsmodel, xsparam, xsabund)
+        
         self.objectName = objectName
         self.ra  = ra
         self.dec = dec
@@ -441,7 +485,7 @@ class XraySource :
         self.lcurve = LightCurve(objectName, obsRate, tstart, tstop) 
 
         ### set XraySpectrum and modify LightCurve rate
-        self.spectrum = XraySpectrum(objectName, rmf, arf, xsmodel, xsparam) 
+        self.spectrum = XraySpectrum(objectName, rmf, arf, xsmodel, xsparam, xsabund=xsabund) 
         obsRate = self.spectrum.calcObsRate()
         self.lcurve.setConstObsRate(obsRate)
 
@@ -457,8 +501,8 @@ class XraySource :
         self.ra  = ra
         self.dec = dec
     
-    def setXspecModel(self, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0) ) :
-        self.spectrum.setXspecModel(xsmodel, xsparam)
+    def setXspecModel(self, xsmodel="phabs*power", xsparam=(0.3, 2.1, 1.0), xsabund='angr') :
+        self.spectrum.setXspecModel(xsmodel, xsparam, xsabund)
         obsRate = self.spectrum.calcObsRate()
         #print("obsRate = %lf"%(obsRate))
         self.lcurve.setConstObsRate(obsRate)
@@ -538,7 +582,7 @@ if __name__=="__main__" :
 
     ### plot
     fig1, ax1 = plt.subplots(figsize=(7.2, 4.8))
-    srcspec = XraySpectrum("Object1", hzxcaldb.rmf, hzxcaldb.arf, xsmodel="tbabs*power", xsparam=(0.3, 2.1, 10.0))
+    srcspec = XraySpectrum("Object1", hzxcaldb.rmf, hzxcaldb.arf, xsmodel="tbabs*power", xsparam=(0.3, 2.1, 10.0), xsabund='angr')
     #srcspec = XraySpectrum("Object1", hzxcaldb.rmf, hzxcaldb.arf, xsmodel="tbabs*power", xsparam=(0.0, 1.0, 10))
 
     #geoarea = 6.144*6.144 # cm^2

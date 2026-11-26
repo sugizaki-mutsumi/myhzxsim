@@ -31,21 +31,30 @@ class HZXSimXraycat (HZXSimPoint) :
             if isinstance(xsparam, str) :
                 xsparam = eval(xsparam)
 
+            ### check absorption model and set abundance
+            xsabund = 'angr' ### default
+            if "xsabund" in xraysrc.keys() :
+                xsabund = xraysrc["xsabund"]
+            else :
+                if xsmodel.lower().find('tbabs')>=0 :
+                    xsabund = 'wilm'
+            print('xsabund = ', xsabund)
+
             lcfname = None ### default
             if "lcfile" in xraysrc.keys() :
                 lcfname = xraysrc["lcfile"]
                 
-            print(objectName, ra, dec, vdet_obj, xsmodel, xsparam)
+            print(objectName, ra, dec, vdet_obj, xsmodel, xsparam, xsabund)
 
             if not (len(xsmodel)>0 and len(xsparam)>0) :
                 print("Warning: %s = %s does not have a spectral model."%(mxname, objectName))
                 continue
 
             if self.xraysource == None :
-                self.initXraysource(objectName, ra, dec, xsmodel=xsmodel, xsparam=xsparam)
+                self.initXraysource(objectName, ra, dec, xsmodel=xsmodel, xsparam=xsparam, xsabund=xsabund)
             else :
                 self.setObjectNameRADEC(objectName, ra, dec)
-                self.setXspecModel(xsmodel, xsparam)
+                self.setXspecModel(xsmodel, xsparam, xsabund)
 
             if lcfname is not None :
                 if os.path.isfile(lcfname) :

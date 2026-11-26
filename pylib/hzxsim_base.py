@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation as R
 import astropy.io.fits as pyfits
 import astropy.wcs as wcs
 
-import xspec
+#import xspec
 
 ###import datetime
 from astropy.time import Time
